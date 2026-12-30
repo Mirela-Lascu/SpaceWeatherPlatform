@@ -1,2 +1,28 @@
 <Solution>
+  <Folder Name="/src/Portal/">
+    <Project Path="src/Portal/SpaceWeather.Portal/SpaceWeather.Portal.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Assessment/">
+    <Project Path="src/Services/Assessment/Assessment.Api/Assessment.Api.csproj" />
+    <Project Path="src/Services/Assessment/Assessment.Core/Assessment.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Notification/">
+    <Project Path="src/Services/Notification/Notification.Api/Notification.Api.csproj" />
+    <Project Path="src/Services/Notification/Notification.Core/Notification.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Observation/">
+    <Project Path="src/Services/Observation/Observation.Api/Observation.Api.csproj" />
+    <Project Path="src/Services/Observation/Observation.Core/Observation.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Subscription/">
+    <Project Path="src/Services/Subscription/Subscription.Api/Subscription.Api.csproj" />
+    <Project Path="src/Services/Subscription/Subscription.Core/Subscription.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/SpaceWeather.Contracts/SpaceWeather.Contracts.csproj" />
+    <Project Path="src/Shared/SpaceWeather.Messaging/SpaceWeather.Messaging.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
+  </Folder>
 </Solution>

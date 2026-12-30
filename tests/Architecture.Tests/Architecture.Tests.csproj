@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Assessment\Assessment.Api\Assessment.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Notification\Notification.Api\Notification.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Observation\Observation.Api\Observation.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Subscription\Subscription.Api\Subscription.Api.csproj" />
+    <ProjectReference Include="..\..\src\Portal\SpaceWeather.Portal\SpaceWeather.Portal.csproj" />
+  </ItemGroup>
+
+</Project>

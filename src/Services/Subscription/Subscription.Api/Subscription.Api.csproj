@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Subscription.Core\Subscription.Core.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SpaceWeather.Contracts\SpaceWeather.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SpaceWeather.Messaging\SpaceWeather.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>
