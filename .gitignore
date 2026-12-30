@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 docs/requirements.pdf
 samples/
+
+# Personal Claude Code settings
+.claude/settings.local.json

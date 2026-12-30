@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet build SpaceWeatherPlatform.slnx --configuration Release
+      - run: dotnet test --solution SpaceWeatherPlatform.slnx --configuration Release --no-build
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env
+      - run: docker compose up --detach --wait --wait-timeout 120
+      - name: Each service can open only its own database
+        run: docker compose exec -T postgres sh /checks/check-isolation.sh
+      - if: failure()
+        run: docker compose logs
