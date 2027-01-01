@@ -11,3 +11,5 @@
   be added later. Do not build or call that model now.
 - The repository is public. Never commit secrets.
 - I must defend this project, so explain your decisions simply.
+- Read docs/plan.md before starting work, and update its "Progress" section
+  after each step.
