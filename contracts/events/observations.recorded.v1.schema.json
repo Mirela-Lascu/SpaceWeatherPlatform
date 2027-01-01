@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spaceweather.example/contracts/events/observations.recorded.v1.schema.json",
+  "title": "ObservationsRecorded",
+  "description": "Observation stored new data. The event does not contain the measurements; read them from Observation by REST.",
+  "$ref": "envelope.schema.json",
+  "properties": {
+    "type": { "const": "observations.recorded" },
+    "version": { "const": 1 },
+    "data": {
+      "type": "object",
+      "required": ["datasets"],
+      "properties": {
+        "datasets": {
+          "description": "Which kinds of data have new records.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["kpIndex", "kpForecast", "solarWind", "noaaAlerts"] }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0199a1f0-6c1e-7b52-9d0e-3f6f0c9a1b11",
+      "type": "observations.recorded",
+      "version": 1,
+      "occurredAt": "2027-01-02T18:05:03.120456Z",
+      "data": { "datasets": ["kpIndex", "kpForecast"] }
+    }
+  ]
+}

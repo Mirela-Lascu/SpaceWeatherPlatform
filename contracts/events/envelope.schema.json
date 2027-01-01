@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spaceweather.example/contracts/events/envelope.schema.json",
+  "title": "Event envelope",
+  "description": "The fields that every event has. The $id is only a name; nothing is downloaded from it.",
+  "type": "object",
+  "required": ["messageId", "type", "version", "occurredAt", "data"],
+  "properties": {
+    "messageId": {
+      "description": "Unique per event. It stays the same when the event is sent again, so consumers use it to skip repeats.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "description": "What happened, for example warning.issued.",
+      "type": "string",
+      "pattern": "^[a-z]+(\\.[a-z]+)+$"
+    },
+    "version": {
+      "description": "Increases only when the event changes in a way that breaks consumers.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": {
+      "description": "When it happened, not when it was sent.",
+      "$ref": "#/$defs/utcTime"
+    },
+    "data": {
+      "description": "The content. Each event type has its own schema.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "utcTime": {
+      "description": "UTC time ending in Z, with at most 6 decimals for the seconds.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    }
+  }
+}

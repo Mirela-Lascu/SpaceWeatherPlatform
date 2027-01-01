@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spaceweather.example/contracts/events/subscription.requested.v1.schema.json",
+  "title": "SubscriptionRequested",
+  "description": "Someone asked for warnings by email and must confirm the address. Telegram subscriptions are confirmed in Telegram and do not use this event.",
+  "$ref": "envelope.schema.json",
+  "properties": {
+    "type": { "const": "subscription.requested" },
+    "version": { "const": 1 },
+    "data": {
+      "type": "object",
+      "required": ["subscriberId", "email", "confirmationCode", "expiresAt"],
+      "properties": {
+        "subscriberId": { "type": "string", "format": "uuid" },
+        "email": {
+          "description": "Personal data: do not write it to logs.",
+          "type": "string",
+          "format": "email"
+        },
+        "confirmationCode": {
+          "description": "One-time code for the confirmation link. Do not write it to logs.",
+          "type": "string",
+          "minLength": 1
+        },
+        "expiresAt": {
+          "description": "After this time the code is not valid and the email must not be sent.",
+          "$ref": "envelope.schema.json#/$defs/utcTime"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0199a1f0-8e30-7d74-9f20-5b8b2ebc3d44",
+      "type": "subscription.requested",
+      "version": 1,
+      "occurredAt": "2027-01-02T18:10:00Z",
+      "data": {
+        "subscriberId": "0199a1f0-8e30-7d74-9f20-5b8b2ebc3d55",
+        "email": "person@example.com",
+        "confirmationCode": "example-code",
+        "expiresAt": "2027-01-03T18:10:00Z"
+      }
+    }
+  ]
+}

@@ -45,4 +45,14 @@ public class ProjectReferenceTests
 
         Assert.Empty(references.Except(SharedProjects));
     }
+
+    [Fact]
+    public void Contracts_depend_on_nothing()
+    {
+        var contracts = ProjectFile.Load("SpaceWeather.Contracts");
+
+        Assert.Empty(contracts.ProjectReferences);
+        Assert.Empty(contracts.PackageReferences);
+        Assert.Empty(contracts.FrameworkReferences);
+    }
 }

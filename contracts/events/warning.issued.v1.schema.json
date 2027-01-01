@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spaceweather.example/contracts/events/warning.issued.v1.schema.json",
+  "title": "WarningIssued",
+  "description": "Assessment decided that subscribers must be warned.",
+  "$ref": "envelope.schema.json",
+  "properties": {
+    "type": { "const": "warning.issued" },
+    "version": { "const": 1 },
+    "data": {
+      "type": "object",
+      "required": ["warningId", "kind", "level", "reason", "validUntil", "isDrill"],
+      "properties": {
+        "warningId": { "type": "string", "format": "uuid" },
+        "kind": {
+          "description": "alert: a storm is happening. warning: expected soon. watch: likely in the next 24 hours.",
+          "enum": ["alert", "warning", "watch"]
+        },
+        "level": {
+          "description": "NOAA geomagnetic storm scale, from G1 (minor) to G5 (extreme).",
+          "enum": ["G1", "G2", "G3", "G4", "G5"]
+        },
+        "reason": {
+          "description": "Short explanation for people.",
+          "type": "string",
+          "minLength": 1
+        },
+        "validUntil": {
+          "description": "After this time the warning must not be sent.",
+          "$ref": "envelope.schema.json#/$defs/utcTime"
+        },
+        "isDrill": {
+          "description": "true for an exercise. Messages to people must then say DRILL.",
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0199a1f0-7d2f-7c63-8e1f-4a7a1dab2c22",
+      "type": "warning.issued",
+      "version": 1,
+      "occurredAt": "2027-01-02T18:05:04Z",
+      "data": {
+        "warningId": "0199a1f0-7d2f-7c63-8e1f-4a7a1dab2c33",
+        "kind": "alert",
+        "level": "G2",
+        "reason": "Observed Kp 5.67",
+        "validUntil": "2027-01-02T21:00:00Z",
+        "isDrill": false
+      }
+    }
+  ]
+}
