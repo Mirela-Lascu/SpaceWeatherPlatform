@@ -7,8 +7,8 @@ Last updated: 2027-01-01
 | Step | Status |
 |---|---|
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
-| Dec 31: event schemas, Contracts, Messaging | **Next**, not started |
-| Jan 2–3: Observation | To do |
+| Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, tests pass locally. ADR-0002, 0003, 0005 and 0006 written |
+| Jan 2–3: Observation | **Next**, not started |
 | Jan 4–5: Assessment | To do |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
@@ -18,7 +18,13 @@ Last updated: 2027-01-01
 | Jan 14: buffer and demo rehearsal | To do |
 | Jan 15: final check, tag `v1.0` | To do |
 
-**Schedule:** the Dec 31 step is late. January 7 is the buffer day for catching up.
+**Schedule:** on time again. January 7 is still a free buffer day.
+
+**Notes for the next steps:**
+- A service uses the library with `AddMessaging<TDbContext>(configuration.GetSection("RabbitMq"))` and `AddMessagingTables()` in its `DbContext`. A service that reads events also calls `AddMessageConsumer("queue-name", ...)`.
+- The replay logic is in `DeadLetterReplayer`. Its admin endpoint is added with Assessment and Notification.
+- The outbox is checked every second, so set the log level of `Microsoft.EntityFrameworkCore.Database.Command` to `Warning` in each service.
+- Do not turn on EF Core's `EnableRetryOnFailure`: it does not work with the consumer's own transaction. The retry queue does this job.
 
 ## Context
 
@@ -172,13 +178,15 @@ Both are measured on January 12, and the real numbers go in the report. Load tes
 
 ## 5. Architecture decisions
 
-[ADR-0001: why SOA](adr/0001-choice-of-architecture.md) is written.
+Written:
+- [ADR-0001: why SOA](adr/0001-choice-of-architecture.md)
+- [ADR-0002: one PostgreSQL server, a database per service](adr/0002-database-per-service.md)
+- [ADR-0003: messaging](adr/0003-messaging.md)
+- [ADR-0005: language-neutral contracts](adr/0005-language-neutral-contracts.md)
+- [ADR-0006: Core and Api projects](adr/0006-core-and-api-projects.md)
 
-Later ADRs, each written when the decision is built:
-- **0002** One PostgreSQL server with a database per service
-- **0003** RabbitMQ with outbox and idempotent consumers, using the official client directly
-- **0004** Prediction behind an interface
-- **0005** Language-neutral contracts: OpenAPI and JSON Schema
+Later, written when the decision is built:
+- **0004** Prediction behind an interface (with Assessment)
 
 ## 6. Folder structure
 
@@ -213,7 +221,7 @@ The compiler enforces this because Core has no reference to those libraries. Net
 
 **Git note:** `.gitignore` excludes `samples/` and `docs/requirements.pdf`. The trimmed copies therefore go in `tests/.../Fixtures/`; a folder named `samples` would be ignored anywhere in the repository.
 
-## 7. Classes (40; DTOs, enums, interfaces and controllers not counted)
+## 7. Classes (43; DTOs, enums, interfaces and controllers not counted)
 
 | Where | Classes |
 |---|---|
@@ -221,7 +229,7 @@ The compiler enforces this because Core has no reference to those libraries. Net
 | **Assessment** (12) | `GeomagneticScale` (Kp → G level), `StormWarning`, `StormAssessment`, `ObservedKpRule`, `PredictedKpRule`, `SolarWindRule`, `NoaaWarningRule`, `StormAssessor` (combines the rules), `WarningPolicy` (prevents repeats, separate real and drill tracks), `NoaaForecastPredictor`, `ObservationApiClient`, `DrillService` |
 | **Subscription** (5) | `Subscriber`, `ConfirmationToken`, `SubscriptionManager`, `SubscriberMatcher`, `TelegramLinkWorker` |
 | **Notification** (7) | `Delivery`, `RetryPolicy`, `MessageComposer`, `TelegramChannel`, `EmailChannel`, `DeliveryWorker`, `SubscriptionApiClient` |
-| **Messaging** (6) | `RabbitMqPublisher`, `RabbitMqConsumer`, `OutboxMessage`, `OutboxPublisher`, `ProcessedMessage`, `DeadLetterReplayer` |
+| **Messaging** (9) | `RabbitMqConnection`, `ServiceQueues`, `RabbitMqPublisher`, `RabbitMqConsumer`, `MessageHandlers`, `OutboxMessage`, `OutboxPublisher`, `ProcessedMessage`, `DeadLetterReplayer` |
 
 Main interfaces: `IStormPredictor`, `IStormRule`, `INotificationChannel`, `INoaaClient`, and one repository interface per service. Rules and channels use the Strategy pattern: a new rule or channel is a new class, not a change to existing ones.
 
