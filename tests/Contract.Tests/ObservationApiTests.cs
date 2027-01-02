@@ -1,13 +1,10 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Observation.Api.Controllers;
 using Observation.Core;
 
@@ -25,17 +22,8 @@ public sealed class ObservationApiTests(ObservationApiTests.Service service) : I
     public static TheoryData<string> PathsWithHours => [Root + "kp-index", Root + "solar-wind", Root + "noaa-alerts"];
 
     [Fact]
-    public void Service_offers_exactly_the_documented_operations()
-    {
-        var offered = service.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
-            .Cast<ControllerActionDescriptor>()
-            .SelectMany(action => action.ActionConstraints!
-                .OfType<Microsoft.AspNetCore.Mvc.ActionConstraints.HttpMethodActionConstraint>()
-                .SelectMany(constraint => constraint.HttpMethods)
-                .Select(method => $"{method} /{action.AttributeRouteInfo!.Template}"));
-
-        Assert.Equal(Document.Operations.Order(), offered.Order());
-    }
+    public void Service_offers_exactly_the_documented_operations() =>
+        Assert.Equal(Document.Operations.Order(), service.Services.OfferedOperations().Order());
 
     [Theory]
     [MemberData(nameof(Paths))]
@@ -119,27 +107,12 @@ public sealed class ObservationApiTests(ObservationApiTests.Service service) : I
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseSetting("RabbitMq:Host", "not-used");
-            builder.UseSetting("RabbitMq:User", "not-used");
-            builder.UseSetting("RabbitMq:Password", "not-used");
+            builder.UseNoRabbitMq();
             builder.ConfigureTestServices(services =>
             {
-                var workers = services.Where(service =>
-                    service.ServiceType == typeof(IHostedService)
-                    && service.ImplementationType?.Assembly.GetName().Name is "Observation.Api" or "SpaceWeather.Messaging");
-                foreach (var worker in workers.ToList())
-                {
-                    services.Remove(worker);
-                }
-
+                services.RemoveWorkersAndStopClock("Observation.Api", Now);
                 services.Replace(ServiceDescriptor.Singleton<IObservationRepository>(Repository));
-                services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FixedClock()));
             });
-        }
-
-        private sealed class FixedClock : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow() => Now;
         }
     }
 

@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Assessment\Assessment.Api\Assessment.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Observation\Observation.Api\Observation.Api.csproj" />
     <ProjectReference Include="..\..\src\Shared\SpaceWeather.Contracts\SpaceWeather.Contracts.csproj" />
   </ItemGroup>

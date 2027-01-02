@@ -33,6 +33,8 @@ public sealed class OpenApiDocument
         Resolve(Resolve(_json["paths"]![path]![method]!["responses"]![status.ToString(CultureInfo.InvariantCulture)]!)
             ["content"]!.AsObject().Single().Value!["schema"]!);
 
+    public JsonNode Schema(string name) => _json["components"]!["schemas"]![name]!;
+
     public JsonNode Parameter(string name) => _json["components"]!["parameters"]![name]!["schema"]!;
 
     /// <summary>The fields of the objects in a list response.</summary>
