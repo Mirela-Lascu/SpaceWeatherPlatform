@@ -9,7 +9,7 @@ Last updated: 2027-01-02
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
 | Jan 2–3: Observation | **Done** on Jan 2, CI is green. Real NOAA data is in the database |
-| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests. Next: warning policy |
+| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests, warning policy with two tracks. Next: predictor |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
@@ -70,7 +70,7 @@ PostgreSQL runs as one server with four databases and four users. Each user can 
 
 **The solar wind limits** are in configuration. Source for the report: Gonzalez and Tsurutani (1987), *Criteria of interplanetary parameters causing intense magnetic storms (Dst < −100 nT)*, Planetary and Space Science 35(9), 1101–1109, [doi:10.1016/0032-0633(87)90015-8](https://doi.org/10.1016/0032-0633(87)90015-8). They found Bz below −10 nT and an electric field above 5 mV/m, which is 10 nT at 500 km/s, for more than 3 hours before intense storms. We use 15 minutes because waiting 3 hours would be too late for a warning. The price is more false warnings. The rule always gives G1: the wind says that a storm is possible, not how strong it will be. At least 10 of the 15 minutes must be measured.
 
-A warning is issued only when the level rises or the previous warning has expired. Otherwise every poll would send the same message again.
+A warning is issued only when it is news: the level rises, it is more urgent (watch → warning → alert), or the previous warning has expired. Otherwise every poll would send the same message again. The urgency matters because a storm that was announced as "G1 likely" must still cause a message when it really starts as G1.
 
 **Drills are tracked separately.** `WarningPolicy` keeps two independent tracks, real and drill, and compares a warning only with earlier ones of the same track. Without this, a G5 drill would silence a real G2 storm that follows it. Drills also never change the current storm level on the dashboard; they appear in the list with a DRILL label.
 
