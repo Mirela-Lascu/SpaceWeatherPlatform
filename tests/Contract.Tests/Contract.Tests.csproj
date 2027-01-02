@@ -10,14 +10,18 @@
 
   <ItemGroup>
     <PackageReference Include="JsonSchema.Net" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="..\..\contracts\events\*.schema.json" LinkBase="events" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\contracts\openapi\*.yaml" LinkBase="openapi" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Observation\Observation.Api\Observation.Api.csproj" />
     <ProjectReference Include="..\..\src\Shared\SpaceWeather.Contracts\SpaceWeather.Contracts.csproj" />
   </ItemGroup>
 
