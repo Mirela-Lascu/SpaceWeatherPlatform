@@ -1,0 +1,8 @@
+# Only the source code is needed in the images. Secrets and local files stay out.
+*
+!src/
+!Directory.Build.props
+!Directory.Packages.props
+!global.json
+**/bin/
+**/obj/

@@ -8,8 +8,8 @@ Last updated: 2027-01-02
 |---|---|
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
-| Jan 2–3: Observation | **In progress**: OpenAPI document, parsers, database, polling and REST are done. Next: run it with Docker Compose |
-| Jan 4–5: Assessment | To do |
+| Jan 2–3: Observation | **Done** on Jan 2, tests pass locally. Real NOAA data is in the database |
+| Jan 4–5: Assessment | **Next**, not started |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
@@ -25,6 +25,12 @@ Last updated: 2027-01-02
 - The replay logic is in `DeadLetterReplayer`. Its admin endpoint is added with Assessment and Notification.
 - The outbox is checked every second, so set the log level of `Microsoft.EntityFrameworkCore.Database.Command` to `Warning` in each service.
 - Do not turn on EF Core's `EnableRetryOnFailure`: it does not work with the consumer's own transaction. The retry queue does this job.
+- Observation is at `http://localhost:8081/api/observations/` when the platform runs. The C# response types for its callers are in `SpaceWeather.Contracts/Rest`.
+- An "estimated" Kp can belong to a period that has not started yet. Assessment must compare the period with the current time before it says "storm now".
+- A cancelled NOAA warning has the same product code as a real one (`K05W`), but no `validUntil`. `NoaaWarningRule` must use only alerts that have one.
+- Until Assessment exists, the `ObservationsRecorded` events wait in Observation's outbox and the log says so. This is expected.
+- To add a service to Docker Compose, copy the `observation` block: `deploy/Service.Dockerfile` builds any service.
+- To change a table: `dotnet ef migrations add <Name> --project src/Services/Observation/Observation.Api -o Persistence/Migrations`. The service applies it when it starts.
 
 ## Context
 
@@ -69,8 +75,8 @@ A warning is issued only when the level rises or the previous warning has expire
 - **G1 starts at Kp 4.67, not 5.** The samples show 4.67 → `G1` and 5.67 → `G2`. A simple `Kp >= 5` check would miss storms.
 - The field is `Kp` in one file and `kp` in the other.
 - Times have no time zone. The alert texts say UTC, so all times are read as UTC. Alerts use a different date format.
-- Solar wind has three spacecraft per minute, and only one is `active`. Wind can be a minute behind the magnetic data, so join them by time.
-- The two solar wind files total about 4 MB per download. Poll them every 2 minutes with compression, and the other files every 5 minutes.
+- Solar wind has three spacecraft per minute, and only one is `active`. Wind can be a minute behind the magnetic data, and one spacecraft stamps it 10 seconds into the minute, so join them by minute.
+- The two solar wind files total about 4 MB per download, or 0.3 MB with compression. Poll them every 2 minutes with compression, and the other files every 5 minutes.
 
 ## 2. Communication
 

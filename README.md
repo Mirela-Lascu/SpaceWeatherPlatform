@@ -2,7 +2,7 @@
 
 Geomagnetic storms disturb power grids, GPS and radio. NOAA publishes the data, but people must watch it themselves. This platform will collect the data, decide when a storm is happening or likely, and warn subscribers by Telegram and email.
 
-> **Status:** in progress. The contracts and the messaging library are ready. The services start but have no features yet.
+> **Status:** in progress. The Observation service collects and serves real NOAA data. The other services have no features yet.
 
 ## Architecture
 
@@ -29,11 +29,12 @@ Each service has two projects: `Core` (domain and use cases, no frameworks) and 
 
 ## Run
 
-You need Docker with Docker Compose. At this stage it starts PostgreSQL and RabbitMQ.
+You need Docker with Docker Compose. At this stage it starts PostgreSQL, RabbitMQ and the Observation service.
 
 1. Copy `.env.example` to `.env` (`cp .env.example .env` works in PowerShell, Linux and macOS) and change the passwords.
 2. Run `docker compose up`.
-3. Open the RabbitMQ page at <http://localhost:15672> with the user and password from `.env`.
+3. After a few seconds, open <http://localhost:8081/api/observations/solar-wind?hours=1> to see the collected data. All addresses are in the [OpenAPI document](contracts/openapi/observation.yaml).
+4. Open the RabbitMQ page at <http://localhost:15672> with the user and password from `.env`.
 
 ## Test
 
@@ -44,8 +45,9 @@ dotnet test
 ```
 
 - `Architecture.Tests`: the dependency rules are respected.
-- `Contract.Tests`: the C# events match the schemas in `contracts/`.
-- `Integration.Tests`: no message is lost or processed twice, even when RabbitMQ restarts.
+- `Observation.Tests`: the parsers read trimmed copies of real NOAA files.
+- `Contract.Tests`: the C# events and the running Observation service match `contracts/`.
+- `Integration.Tests`: no message is lost or processed twice, even when RabbitMQ restarts, and Observation stores each measurement once.
 
 With the containers running, this checks that each service can open only its own database:
 

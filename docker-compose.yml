@@ -1,4 +1,4 @@
-# Shared infrastructure. The services are added here as they are built.
+# Shared infrastructure and the services. The services are added here as they are built.
 name: space-weather
 
 services:
@@ -41,6 +41,33 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 5s
       timeout: 15s
+      retries: 20
+
+  observation:
+    build:
+      context: .
+      dockerfile: deploy/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Observation/Observation.Api
+    command: ["Observation.Api.dll"]
+    environment:
+      ConnectionStrings__Observation: Host=postgres;Database=observation;Username=observation;Password=${OBSERVATION_DB_PASSWORD:?missing in .env};GSS Encryption Mode=Disable
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER:?copy .env.example to .env first}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?missing in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Not "healthy": without RabbitMQ the service still collects data, and its events wait in the outbox.
+      rabbitmq:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 5s
       retries: 20
 
 volumes:
