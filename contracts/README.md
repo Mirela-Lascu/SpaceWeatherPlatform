@@ -3,7 +3,7 @@
 This folder is the source of truth for communication between services. It does not depend on C#: a service in any language can use the platform with these files only.
 
 - `events/`: one JSON Schema (draft 2020-12) per event, plus `envelope.schema.json` for the fields that all events share. Each schema contains an example.
-- `openapi/`: one OpenAPI document per service, added when the service is built.
+- `openapi/`: one OpenAPI 3.1 document per service, added when the service is built. So far: [Observation](openapi/observation.yaml).
 
 ## Events
 

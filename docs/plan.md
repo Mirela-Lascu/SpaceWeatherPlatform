@@ -2,13 +2,13 @@
 
 ## Progress
 
-Last updated: 2027-01-01
+Last updated: 2027-01-02
 
 | Step | Status |
 |---|---|
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
-| Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, tests pass locally. ADR-0002, 0003, 0005 and 0006 written |
-| Jan 2–3: Observation | **Next**, not started |
+| Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
+| Jan 2–3: Observation | **In progress**: OpenAPI document written |
 | Jan 4–5: Assessment | To do |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |

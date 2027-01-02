@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: Observation service
+  version: "1.0"
+  description: |
+    Serves the NOAA SWPC data that the platform collected.
+
+    All times are in UTC and end in Z. Lists are sorted from the oldest to the newest entry.
+    New optional fields can be added in this version, so clients must ignore fields they do not know.
+servers:
+  - url: /
+paths:
+  /api/observations/kp-index:
+    get:
+      operationId: getKpIndex
+      summary: Final Kp values measured by NOAA, one per 3-hour period
+      parameters:
+        - $ref: "#/components/parameters/hours"
+      responses:
+        "200":
+          description: The measured values. The list is empty if there are none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KpReadingList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+  /api/observations/kp-forecast:
+    get:
+      operationId: getKpForecast
+      summary: Estimated and predicted Kp values from NOAA
+      description: |
+        Returns the periods that started in the last 6 hours and all later ones. This covers the current
+        period and the one before it, because NOAA publishes the final value of a period only after it ends.
+      responses:
+        "200":
+          description: The forecast. The list is empty if there is none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KpForecastList"
+  /api/observations/solar-wind:
+    get:
+      operationId: getSolarWind
+      summary: Solar wind, one entry per minute
+      description: |
+        Only data from the spacecraft that NOAA marks as active. A minute is missing when its
+        magnetic field or its speed was not measured.
+      parameters:
+        - $ref: "#/components/parameters/hours"
+      responses:
+        "200":
+          description: The measurements. The list is empty if there are none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SolarWindList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+  /api/observations/noaa-alerts:
+    get:
+      operationId: getNoaaAlerts
+      summary: Alerts, warnings and watches issued by NOAA
+      parameters:
+        - $ref: "#/components/parameters/hours"
+      responses:
+        "200":
+          description: The messages. The list is empty if there are none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoaaAlertList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+components:
+  parameters:
+    hours:
+      name: hours
+      in: query
+      description: How many hours back from now.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 168
+        default: 24
+  responses:
+    InvalidRequest:
+      description: A parameter is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    KpReadingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KpReading"
+    KpReading:
+      type: object
+      required: [time, kp]
+      properties:
+        time:
+          description: Start of the 3-hour period.
+          $ref: "#/components/schemas/UtcTime"
+        kp:
+          $ref: "#/components/schemas/Kp"
+    KpForecastList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KpForecastEntry"
+    KpForecastEntry:
+      type: object
+      required: [time, kp, status]
+      properties:
+        time:
+          description: Start of the 3-hour period. It can be in the future, also for an estimated value.
+          $ref: "#/components/schemas/UtcTime"
+        kp:
+          $ref: "#/components/schemas/Kp"
+        status:
+          description: How NOAA obtained the value.
+          type: string
+          enum: [observed, estimated, predicted]
+    SolarWindList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SolarWindSample"
+    SolarWindSample:
+      type: object
+      required: [time, bz, bt, speed, density]
+      properties:
+        time:
+          $ref: "#/components/schemas/UtcTime"
+        bz:
+          description: North-south part of the magnetic field in nT (GSM coordinates). Negative values let storms happen.
+          type: number
+        bt:
+          description: Total strength of the magnetic field in nT.
+          type: number
+          minimum: 0
+        speed:
+          description: Proton speed in km/s.
+          type: number
+          exclusiveMinimum: 0
+        density:
+          description: Protons per cubic centimetre, or null if not measured.
+          type: [number, "null"]
+          minimum: 0
+    NoaaAlertList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoaaAlert"
+    NoaaAlert:
+      type: object
+      required: [productId, issuedAt, validUntil, message]
+      properties:
+        productId:
+          description: NOAA product code, for example K05W for a warning of Kp 5.
+          type: string
+          minLength: 1
+        issuedAt:
+          $ref: "#/components/schemas/UtcTime"
+        validUntil:
+          description: |
+            End of the warning. Null if the message does not give one: alerts, watches and cancelled
+            warnings. A cancelled warning has the same productId as the warning itself.
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+        message:
+          description: The complete text from NOAA.
+          type: string
+    Kp:
+      description: Planetary K-index. NOAA gives it in thirds, for example 4.67. A G1 storm starts at 4.67.
+      type: number
+      minimum: 0
+      maximum: 9
+    UtcTime:
+      type: string
+      format: date-time
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$'
+    Problem:
+      description: Error description in the standard format of RFC 9457.
+      type: object
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
