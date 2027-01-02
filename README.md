@@ -2,7 +2,7 @@
 
 Geomagnetic storms disturb power grids, GPS and radio. NOAA publishes the data, but people must watch it themselves. This platform will collect the data, decide when a storm is happening or likely, and warn subscribers by Telegram and email.
 
-> **Status:** in progress. The Observation service collects and serves real NOAA data. The other services have no features yet.
+> **Status:** in progress. Observation collects real NOAA data, and Assessment checks the storm rules and issues warnings. The other services have no features yet, so the warnings are not sent to anyone.
 
 ## Architecture
 
@@ -30,12 +30,29 @@ Each service has two projects: `Core` (domain and use cases, no frameworks) and 
 
 ## Run
 
-You need Docker with Docker Compose. At this stage it starts PostgreSQL, RabbitMQ and the Observation service.
+You need Docker with Docker Compose. At this stage it starts PostgreSQL, RabbitMQ, Observation and Assessment.
 
-1. Copy `.env.example` to `.env` (`cp .env.example .env` works in PowerShell, Linux and macOS) and change the passwords.
+1. Copy `.env.example` to `.env` (`cp .env.example .env` works in PowerShell, Linux and macOS) and change the passwords and `ADMIN_KEY`.
 2. Run `docker compose up`.
 3. After a few seconds, open <http://localhost:8081/api/observations/solar-wind?hours=1> to see the collected data. All addresses are in the [OpenAPI document](contracts/openapi/observation.yaml).
-4. Open the RabbitMQ page at <http://localhost:15672> with the user and password from `.env`.
+4. Open <http://localhost:8083/api/assessments/current> to see whether there is a storm now ([OpenAPI document](contracts/openapi/assessment.yaml)).
+5. Open the RabbitMQ page at <http://localhost:15672> with the user and password from `.env`.
+
+The Sun is often quiet, so a drill simulates a storm. Use your `ADMIN_KEY`, and a Kp from 4.67 (G1) to 9 (G5).
+
+Linux and macOS:
+
+```sh
+curl -X POST http://localhost:8083/api/admin/drills -H "X-Admin-Key: YOUR_KEY" -H "Content-Type: application/json" -d '{"kp": 7.33}'
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8083/api/admin/drills -Headers @{ "X-Admin-Key" = "YOUR_KEY" } -ContentType "application/json" -Body '{"kp": 7.33}'
+```
+
+The same drill again returns 409 until the first one expires after 15 minutes. All warnings are at <http://localhost:8083/api/warnings>.
 
 ## Test
 
@@ -47,8 +64,9 @@ dotnet test
 
 - `Architecture.Tests`: the dependency rules are respected.
 - `Observation.Tests`: the parsers read trimmed copies of real NOAA files.
-- `Contract.Tests`: the C# events and the running Observation service match `contracts/`.
-- `Integration.Tests`: no message is lost or processed twice, even when RabbitMQ restarts, and Observation stores each measurement once.
+- `Assessment.Tests`: the storm rules at their limits, and the warning policy.
+- `Contract.Tests`: the C# events and the running services match `contracts/`.
+- `Integration.Tests`: no message is lost or processed twice, even when RabbitMQ restarts, Observation stores each measurement once, and a drill creates exactly one warning.
 
 With the containers running, this checks that each service can open only its own database:
 

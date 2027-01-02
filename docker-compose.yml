@@ -70,6 +70,35 @@ services:
       timeout: 5s
       retries: 20
 
+  assessment:
+    build:
+      context: .
+      dockerfile: deploy/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Assessment/Assessment.Api
+    command: ["Assessment.Api.dll"]
+    environment:
+      ConnectionStrings__Assessment: Host=postgres;Database=assessment;Username=assessment;Password=${ASSESSMENT_DB_PASSWORD:?missing in .env};GSS Encryption Mode=Disable
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER:?copy .env.example to .env first}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?missing in .env}
+      Observation__BaseUrl: http://observation:8080
+      Admin__Key: ${ADMIN_KEY:?missing in .env, see .env.example}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Not "healthy", and Observation is not listed: if one of them is down, the events wait and are tried again.
+      rabbitmq:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   postgres-data:
   rabbitmq-data:

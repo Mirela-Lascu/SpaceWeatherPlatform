@@ -9,8 +9,8 @@ Last updated: 2027-01-02
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
 | Jan 2–3: Observation | **Done** on Jan 2, CI is green. Real NOAA data is in the database |
-| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests, warning policy with two tracks, predictor with ADR-0004, database, event consumer, drill and replay endpoints. Next: Docker Compose |
-| Jan 6: Subscription | To do |
+| Jan 4–5: Assessment | **Done** on Jan 2, tests pass locally. A drill creates exactly one `WarningIssued`. ADR-0004 written |
+| Jan 6: Subscription | **Next**, not started |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
 | Jan 12: measure QA-1 and QA-2 | To do |
@@ -18,17 +18,18 @@ Last updated: 2027-01-02
 | Jan 14: buffer and demo rehearsal | To do |
 | Jan 15: final check, tag `v1.0` | To do |
 
-**Schedule:** on time again. January 7 is still a free buffer day.
+**Schedule:** three days ahead. January 7 is still a free buffer day.
 
 **Notes for the next steps:**
 - A service uses the library with `AddMessaging<TDbContext>(configuration.GetSection("RabbitMq"))` and `AddMessagingTables()` in its `DbContext`. A service that reads events also calls `AddMessageConsumer("queue-name", ...)`.
-- The replay logic is in `DeadLetterReplayer`. Its admin endpoint is added with Assessment and Notification.
+- The replay logic is in `DeadLetterReplayer`. Assessment has its admin endpoint, and Notification needs the same one (`AdminKeyFilter` checks the key).
 - The outbox is checked every second, so set the log level of `Microsoft.EntityFrameworkCore.Database.Command` to `Warning` in each service.
 - Do not turn on EF Core's `EnableRetryOnFailure`: it does not work with the consumer's own transaction. The retry queue does this job.
 - Observation is at `http://localhost:8081/api/observations/` when the platform runs. The C# response types for its callers are in `SpaceWeather.Contracts/Rest`.
-- An "estimated" Kp can belong to a period that has not started yet. Assessment must compare the period with the current time before it says "storm now".
-- A cancelled NOAA warning has the same product code as a real one (`K05W`), but no `validUntil`. `NoaaWarningRule` must use only alerts that have one.
-- Until Assessment exists, the `ObservationsRecorded` events wait in Observation's outbox and the log says so. This is expected.
+- Assessment is at `http://localhost:8083/api/` when the platform runs. Port 8082 is used by another program on the development computer, so the next services take 8084 and 8085.
+- The admin endpoints need the header `X-Admin-Key` with `ADMIN_KEY` from `.env`. An `.env` file made before January 2 needs this new line.
+- Known limit: a cancelled NOAA warning (`K05W` without `validUntil`) is ignored, but it does not withdraw the original warning, which counts until its own end.
+- Until Notification exists, the `WarningIssued` events wait in Assessment's outbox and the log says so. This is expected. They are older than their `validUntil` when Notification starts, so it must mark them `Expired`.
 - To add a service to Docker Compose, copy the `observation` block: `deploy/Service.Dockerfile` builds any service.
 - To change a table: `dotnet ef migrations add <Name> --project src/Services/Observation/Observation.Api -o Persistence/Migrations`. The service applies it when it starts.
 
@@ -230,12 +231,12 @@ The compiler enforces this because Core has no reference to those libraries. Net
 
 **Git note:** `.gitignore` excludes `samples/` and `docs/requirements.pdf`. The trimmed copies therefore go in `tests/.../Fixtures/`; a folder named `samples` would be ignored anywhere in the repository.
 
-## 7. Classes (43; DTOs, enums, interfaces and controllers not counted)
+## 7. Classes (44; DTOs, enums, interfaces and controllers not counted)
 
 | Where | Classes |
 |---|---|
 | **Observation** (10) | `KpReading`, `KpForecastEntry`, `SolarWindSample`, `NoaaAlert`, `KpParser`, `SolarWindParser` (active only, joins by time), `NoaaAlertParser`, `NoaaSwpcClient`, `ObservationIngestionService`, `NoaaPollingWorker` |
-| **Assessment** (12) | `GeomagneticScale` (Kp → G level), `StormWarning`, `StormAssessment`, `ObservedKpRule`, `PredictedKpRule`, `SolarWindRule`, `NoaaWarningRule`, `StormAssessor` (combines the rules), `WarningPolicy` (prevents repeats, separate real and drill tracks), `NoaaForecastPredictor`, `ObservationApiClient`, `DrillService` |
+| **Assessment** (13) | `GeomagneticScale` (Kp → G level), `StormWarning`, `StormAssessment`, `ObservedKpRule`, `PredictedKpRule`, `SolarWindRule`, `NoaaWarningRule`, `StormAssessor` (combines the rules), `AssessmentService` (new data → rules → warning), `WarningPolicy` (prevents repeats, separate real and drill tracks), `NoaaForecastPredictor`, `ObservationApiClient`, `DrillService` |
 | **Subscription** (5) | `Subscriber`, `ConfirmationToken`, `SubscriptionManager`, `SubscriberMatcher`, `TelegramLinkWorker` |
 | **Notification** (7) | `Delivery`, `RetryPolicy`, `MessageComposer`, `TelegramChannel`, `EmailChannel`, `DeliveryWorker`, `SubscriptionApiClient` |
 | **Messaging** (9) | `RabbitMqConnection`, `ServiceQueues`, `RabbitMqPublisher`, `RabbitMqConsumer`, `MessageHandlers`, `OutboxMessage`, `OutboxPublisher`, `ProcessedMessage`, `DeadLetterReplayer` |
