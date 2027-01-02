@@ -9,7 +9,7 @@ Last updated: 2027-01-02
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
 | Jan 2–3: Observation | **Done** on Jan 2, CI is green. Real NOAA data is in the database |
-| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document. Next: storm rules |
+| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests. Next: warning policy |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
@@ -62,7 +62,13 @@ PostgreSQL runs as one server with four databases and four users. Each user can 
 | Solar wind | 15-minute average: Bz ≤ −10 nT and speed ≥ 500 km/s | Warning: storm possible within the hour |
 | NOAA warning | NOAA issued a K-index warning of 5 or more (`K05W`, `K06W`, …) | Warning: official source |
 
-The solar wind limits are starting values. They go in configuration, and a source for them will be cited in the report.
+**How long each finding is valid:**
+- Estimated Kp: until its 3-hour period ends. Observed Kp: one period longer, because NOAA publishes it only after its period ends.
+- Predicted Kp: until the predicted period ends. If several periods reach storm level, the strongest one counts.
+- Solar wind: one hour after the newest measurement, the time the wind needs to reach the Earth.
+- NOAA warning: until the end that NOAA gives.
+
+**The solar wind limits** are in configuration. Source for the report: Gonzalez and Tsurutani (1987), *Criteria of interplanetary parameters causing intense magnetic storms (Dst < −100 nT)*, Planetary and Space Science 35(9), 1101–1109, [doi:10.1016/0032-0633(87)90015-8](https://doi.org/10.1016/0032-0633(87)90015-8). They found Bz below −10 nT and an electric field above 5 mV/m, which is 10 nT at 500 km/s, for more than 3 hours before intense storms. We use 15 minutes because waiting 3 hours would be too late for a warning. The price is more false warnings. The rule always gives G1: the wind says that a storm is possible, not how strong it will be. At least 10 of the 15 minutes must be measured.
 
 A warning is issued only when the level rises or the previous warning has expired. Otherwise every poll would send the same message again.
 
@@ -72,7 +78,7 @@ A warning is issued only when the level rises or the previous warning has expire
 
 ### Facts from the sample files that affect the code
 
-- **G1 starts at Kp 4.67, not 5.** The samples show 4.67 → `G1` and 5.67 → `G2`. A simple `Kp >= 5` check would miss storms.
+- **G1 starts at Kp 4.67, not 5.** The samples show 4.67 → `G1` and 5.67 → `G2`. A simple `Kp >= 5` check would miss storms. At the other end, 8.67 is still G4 and only 9 is G5 ([NOAA scales](https://www.swpc.noaa.gov/noaa-scales-explanation)).
 - The field is `Kp` in one file and `kp` in the other.
 - Times have no time zone. The alert texts say UTC, so all times are read as UTC. Alerts use a different date format.
 - Solar wind has three spacecraft per minute, and only one is `active`. Wind can be a minute behind the magnetic data, and one spacecraft stamps it 10 seconds into the minute, so join them by minute.
