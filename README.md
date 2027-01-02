@@ -20,6 +20,7 @@ The Portal serves the dashboard. Services will communicate by REST and RabbitMQ,
 - [ADR-0001: why SOA](docs/adr/0001-choice-of-architecture.md)
 - [ADR-0002: one PostgreSQL server, a database per service](docs/adr/0002-database-per-service.md)
 - [ADR-0003: messaging](docs/adr/0003-messaging.md)
+- [ADR-0004: prediction behind an interface](docs/adr/0004-prediction-behind-an-interface.md)
 - [ADR-0005: language-neutral contracts](docs/adr/0005-language-neutral-contracts.md)
 - [ADR-0006: Core and Api projects](docs/adr/0006-core-and-api-projects.md)
 - [Contracts between the services](contracts/README.md)

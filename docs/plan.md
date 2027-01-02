@@ -9,7 +9,7 @@ Last updated: 2027-01-02
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
 | Jan 2–3: Observation | **Done** on Jan 2, CI is green. Real NOAA data is in the database |
-| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests, warning policy with two tracks. Next: predictor |
+| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document, storm rules with limit tests, warning policy with two tracks, predictor with ADR-0004. Next: database, event consumer and drill endpoint |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
@@ -190,15 +190,12 @@ Both are measured on January 12, and the real numbers go in the report. Load tes
 
 ## 5. Architecture decisions
 
-Written:
 - [ADR-0001: why SOA](adr/0001-choice-of-architecture.md)
 - [ADR-0002: one PostgreSQL server, a database per service](adr/0002-database-per-service.md)
 - [ADR-0003: messaging](adr/0003-messaging.md)
+- [ADR-0004: prediction behind an interface](adr/0004-prediction-behind-an-interface.md)
 - [ADR-0005: language-neutral contracts](adr/0005-language-neutral-contracts.md)
 - [ADR-0006: Core and Api projects](adr/0006-core-and-api-projects.md)
-
-Later, written when the decision is built:
-- **0004** Prediction behind an interface (with Assessment)
 
 ## 6. Folder structure
 
