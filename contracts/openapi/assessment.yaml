@@ -1,0 +1,233 @@
+openapi: 3.1.0
+info:
+  title: Assessment service
+  version: "1.0"
+  description: |
+    Applies the storm rules to the data of the Observation service and issues warnings.
+
+    All times are in UTC and end in Z. Lists are sorted from the oldest to the newest entry.
+    New optional fields can be added in this version, so clients must ignore fields they do not know.
+servers:
+  - url: /
+paths:
+  /api/assessments/current:
+    get:
+      operationId: getCurrentAssessment
+      summary: The result of the newest check of all storm rules
+      description: Drills never change this result.
+      responses:
+        "200":
+          description: The newest assessment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assessment"
+        "404":
+          description: No data was assessed yet.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/warnings:
+    get:
+      operationId: getWarnings
+      summary: Issued warnings, real ones and drills
+      parameters:
+        - $ref: "#/components/parameters/hours"
+      responses:
+        "200":
+          description: The warnings. The list is empty if there are none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarningList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+  /api/admin/drills:
+    post:
+      operationId: startDrill
+      summary: Issues a warning marked as a drill
+      description: |
+        For demonstrations and exercises. Subscribers receive a real message that says DRILL.
+        Drills and real warnings do not affect each other.
+      security:
+        - adminKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DrillRequest"
+      responses:
+        "201":
+          description: The drill was issued, and one WarningIssued event will be sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warning"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/WrongAdminKey"
+        "409":
+          description: |
+            Skipped, because a drill of the same or a higher level is still valid. Nothing is sent.
+            Wait until it expires or use a higher level.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/admin/assessment/dead-letters/replay:
+    post:
+      operationId: replayDeadLetters
+      summary: Moves the failed messages of this service back to its main queue
+      description: |
+        Use it after the cause of the failures is fixed. Only the messages present at the start are
+        moved, and a message that was already processed is not processed again.
+      security:
+        - adminKey: []
+      responses:
+        "200":
+          description: The messages were moved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplayResult"
+        "401":
+          $ref: "#/components/responses/WrongAdminKey"
+components:
+  securitySchemes:
+    adminKey:
+      description: The value of ADMIN_KEY in the .env file.
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+  parameters:
+    hours:
+      name: hours
+      in: query
+      description: How many hours back from now.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 168
+        default: 24
+  responses:
+    InvalidRequest:
+      description: A parameter or a field is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    WrongAdminKey:
+      description: The admin key is missing or wrong.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Assessment:
+      type: object
+      required: [assessedAt, currentLevel, findings]
+      properties:
+        assessedAt:
+          description: When the rules were checked. An old time means that no new data arrives.
+          $ref: "#/components/schemas/UtcTime"
+        currentLevel:
+          description: Level of the storm that is happening now, or null if there is no storm.
+          anyOf:
+            - $ref: "#/components/schemas/StormLevel"
+            - type: "null"
+        findings:
+          description: What the rules found. Empty when everything is quiet.
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+    Finding:
+      type: object
+      required: [kind, level, reason, validUntil]
+      properties:
+        kind:
+          $ref: "#/components/schemas/WarningKind"
+        level:
+          $ref: "#/components/schemas/StormLevel"
+        reason:
+          description: Short explanation for people.
+          type: string
+          minLength: 1
+        validUntil:
+          $ref: "#/components/schemas/UtcTime"
+    WarningList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Warning"
+    Warning:
+      type: object
+      required: [warningId, kind, level, reason, issuedAt, validUntil, isDrill]
+      properties:
+        warningId:
+          description: The same ID as in the WarningIssued event.
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/WarningKind"
+        level:
+          $ref: "#/components/schemas/StormLevel"
+        reason:
+          description: Short explanation for people.
+          type: string
+          minLength: 1
+        issuedAt:
+          $ref: "#/components/schemas/UtcTime"
+        validUntil:
+          $ref: "#/components/schemas/UtcTime"
+        isDrill:
+          description: true for an exercise. Pages must then show the label DRILL.
+          type: boolean
+    DrillRequest:
+      type: object
+      required: [kp]
+      properties:
+        kp:
+          description: The simulated Kp. It must be at storm level.
+          type: number
+          minimum: 4.67
+          maximum: 9
+        validMinutes:
+          description: How long the drill is valid.
+          type: integer
+          minimum: 1
+          maximum: 180
+          default: 15
+    ReplayResult:
+      type: object
+      required: [movedCount]
+      properties:
+        movedCount:
+          type: integer
+          minimum: 0
+    WarningKind:
+      description: "alert: a storm is happening. warning: expected soon. watch: likely in the next 24 hours."
+      type: string
+      enum: [alert, warning, watch]
+    StormLevel:
+      description: NOAA geomagnetic storm scale, from G1 (minor) to G5 (extreme).
+      type: string
+      enum: [G1, G2, G3, G4, G5]
+    UtcTime:
+      type: string
+      format: date-time
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$'
+    Problem:
+      description: Error description in the standard format of RFC 9457.
+      type: object
+      properties:
+        title:
+          type: string
+        status:
+          type: integer

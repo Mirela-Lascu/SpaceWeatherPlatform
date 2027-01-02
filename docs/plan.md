@@ -8,8 +8,8 @@ Last updated: 2027-01-02
 |---|---|
 | Dec 30: ADR-0001, skeleton, compose, CI, architecture tests | **Done**, CI is green |
 | Dec 31: event schemas, Contracts, Messaging | **Done** on Jan 1, CI is green. ADR-0002, 0003, 0005 and 0006 written |
-| Jan 2–3: Observation | **Done** on Jan 2, tests pass locally. Real NOAA data is in the database |
-| Jan 4–5: Assessment | **Next**, not started |
+| Jan 2–3: Observation | **Done** on Jan 2, CI is green. Real NOAA data is in the database |
+| Jan 4–5: Assessment | **In progress**, started on Jan 2. Done: OpenAPI document. Next: storm rules |
 | Jan 6: Subscription | To do |
 | Jan 8–9: Notification | To do |
 | Jan 10–11: Portal and dashboard | To do |
